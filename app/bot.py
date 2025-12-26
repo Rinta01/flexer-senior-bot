@@ -1,0 +1,26 @@
+import asyncio
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+
+from app.config import settings
+from app.handlers import commands, duty
+from app.db.init_db import init_db
+
+
+async def main() -> None:
+    await init_db()  # ← ВАЖНО
+
+    bot = Bot(settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    dp = Dispatcher()
+
+    print("Starting Flexer Senior bot...")
+
+    dp.include_router(commands.router)
+    dp.include_router(duty.router)
+
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

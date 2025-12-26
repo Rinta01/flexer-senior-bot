@@ -1,0 +1,15 @@
+aiogram>=3.4
+SQLAlchemy>=2.0
+asyncpg
+alembic
+apscheduler
+pydantic-settings
+python-dotenv
+greenlet
+
+[dev]
+pytest
+pytest-asyncio
+ruff
+black
+mypy

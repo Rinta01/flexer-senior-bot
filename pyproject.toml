@@ -1,0 +1,31 @@
+[project]
+name = "flexer-senior-bot"
+version = "0.1.0"
+description = "Telegram bot for rotating weekly duties"
+requires-python = ">=3.12"
+
+dependencies = [
+    "aiogram>=3.4",
+    "SQLAlchemy>=2.0",
+    "aiosqlite",
+    "alembic",
+    "apscheduler",
+    "pydantic-settings",
+    "python-dotenv",
+    "greenlet",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "black",
+    "mypy",
+]
+
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+select = ["E", "F", "I"]
