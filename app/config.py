@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+import logging
 
 
 class Settings(BaseSettings):
@@ -11,4 +12,14 @@ class Settings(BaseSettings):
         env_file = ".env"
 
 
-settings = Settings()
+settings = Settings()  # type: ignore
+
+# Настройка глобального логирования
+logging.basicConfig(
+    level=logging.INFO,  # можно поменять на DEBUG для подробного вывода
+    # level=logging.DEBUG,  # можно поменять на DEBUG для подробного вывода
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+
+# Логгер для всего проекта
+logger = logging.getLogger("flexer_bot")
