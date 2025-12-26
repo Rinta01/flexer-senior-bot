@@ -6,11 +6,35 @@ from app.db.models import Duty, DutyStatus, User
 from app.services.duty_selector import DutySelector
 
 
+async def get_current_duty(
+    session,
+    group_id: int,
+    today: date,
+) -> Duty | None:
+    stmt = (
+        select(Duty)
+        .where(
+            Duty.group_id == group_id,
+            Duty.week_start <= today,
+            Duty.week_end >= today,
+            Duty.status == DutyStatus.assigned,
+        )
+        .limit(1)
+    )
+
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
+
+
 async def pick_duty(
     session: AsyncSession,
     group_id: int,
     today: date,
 ) -> Duty:
+    existing = await get_current_duty(session, group_id, today)
+    if existing:
+        return existing
+
     # все пользователи, которые уже были дежурными в этом цикле
     used_users = {
         row[0]

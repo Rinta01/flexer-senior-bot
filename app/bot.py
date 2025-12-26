@@ -7,6 +7,9 @@ from app.config import settings
 from app.handlers import commands, duty
 from app.db.init_db import init_db
 
+from app.scheduler import setup_scheduler
+from app.jobs.weekly_duty import weekly_duty_job
+
 
 async def main() -> None:
     await init_db()  # ← ВАЖНО
@@ -18,6 +21,13 @@ async def main() -> None:
 
     dp.include_router(commands.router)
     dp.include_router(duty.router)
+
+    setup_scheduler(
+        lambda: weekly_duty_job(
+            bot=bot,
+            group_id=ВАШ_GROUP_ID,
+        )
+    )
 
     await dp.start_polling(bot)
 
