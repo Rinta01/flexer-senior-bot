@@ -5,6 +5,7 @@ from app.db.models import User, Group
 from app.config import logger
 
 
+# Регистрируем группу в БД, если до этого бот ее не знал
 async def ensure_group(session: AsyncSession, chat: Chat):
     group = await session.scalar(select(Group).where(Group.telegram_id == chat.id))
     if group:
@@ -19,6 +20,7 @@ async def ensure_group(session: AsyncSession, chat: Chat):
     return group
 
 
+# Регистрируем пользователя в БД, если до этого бот его не знал
 async def ensure_user(session: AsyncSession, tg_user: TgUser):
     user = await session.scalar(select(User).where(User.telegram_id == tg_user.id))
     if user:

@@ -1,37 +1,68 @@
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import logger
 
-from app.db.models import GroupUser, User, Group
+from app.db.models import GroupUser, User
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def link_user_to_group(
     session: AsyncSession,
-    user_tg_id: int,
+    user_id: int,
     group_id: int,
-) -> None:
-    user = await session.scalar(select(User).where(User.telegram_id == user_tg_id))
-    group = await session.scalar(select(Group).where(Group.telegram_id == group_id))
-
-    if not user or not group:
-        logger.warning(f"Cannot link: user {user_tg_id}, group {group_id}")
-        return
-
-    exists = await session.scalar(
+) -> bool:
+    """
+    Добавляет пользователя в группу (пул дежурств).
+    Идемпотентно: если пользователь уже есть, не добавляет.
+    Возвращает True, если пользователь был добавлен, False если уже существовал.
+    """
+    result = await session.execute(
         select(GroupUser).where(
-            GroupUser.user_id == user.telegram_id,
-            GroupUser.group_id == group.telegram_id,
+            GroupUser.user_id == user_id,
+            GroupUser.group_id == group_id,
         )
     )
+    link = result.scalar_one_or_none()
+    if link:
+        return False  # Уже есть
 
-    if exists:
-        logger.debug(f"User {user.telegram_id} already linked to group {group.telegram_id}")
-        return
-
-    session.add(GroupUser(user_id=user.telegram_id, group_id=group.telegram_id))
+    new_link = GroupUser(user_id=user_id, group_id=group_id)
+    session.add(new_link)
     await session.commit()
-    logger.info(f"Linked user {user.telegram_id} to group {group.telegram_id}")
+    return True
+
+
+async def unlink_user_from_group(
+    session: AsyncSession,
+    user_id: int,
+    group_id: int,
+) -> bool:
+    """
+    Удаляет пользователя из группы (пула дежурств).
+    Идемпотентно: если пользователя нет, ничего не делает.
+    Возвращает True, если запись была удалена, False если её не было.
+    """
+    result = await session.execute(
+        select(GroupUser).where(
+            GroupUser.user_id == user_id,
+            GroupUser.group_id == group_id,
+        )
+    )
+    link = result.scalar_one_or_none()
+    if not link:
+        return False  # Пользователя нет
+
+    await session.execute(
+        delete(GroupUser).where(
+            GroupUser.user_id == user_id,
+            GroupUser.group_id == group_id,
+        )
+    )
+    await session.commit()
+    return True
 
 
 async def get_available_users(
